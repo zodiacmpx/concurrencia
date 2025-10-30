@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Panel de Concurrencia - Entrega a Autoridad</title>
+<meta name="color-scheme" content="light dark" />
+<style>
+  /* ====== Diseño base (paleta institucional sobria) ====== */
+  :root{
+    --bg: #f6f8fb;
+    --card:#ffffff;
+    --ink:#0f172a;           /* azul muy oscuro */
+    --muted:#6b7280;         /* gris medio */
+    --brand:#1e40af;         /* azul autoridad */
+    --brand-2:#0ea5e9;       /* acento */
+    --ok:#16a34a;
+    --warn:#eab308;
+    --bad:#dc2626;
+    --line:#e5e7eb;
+    --shadow: 0 8px 30px rgba(2,6,23,.08);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1220;
+      --card:#0f172a;
+      --ink:#e5e7eb;
+      --muted:#94a3b8;
+      --brand:#93c5fd;
+      --brand-2:#38bdf8;
+      --line:#1f2937;
+      --shadow: 0 8px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji", "Segoe UI Symbol";
+  }
+
+  /* ====== Layout ====== */
+  .shell{
+    display:grid; gap:20px; padding:24px;
+    grid-template-columns: 280px 1fr;
+    grid-template-areas:
+      "header header"
+      "aside  main";
+    max-width: 1600px; margin:0 auto;
+  }
+  header{
+    grid-area: header; background:var(--card); border:1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding:18px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{display:flex; align-items:center; gap:14px}
+  .logo{
+    width:40px; height:40px; border-radius:10px;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+    display:grid; place-items:center; color:white; font-weight:800;
+    letter-spacing:.5px; box-shadow: var(--shadow);
+  }
+  .titles h1{
+    margin:0; font-size: clamp(20px, 2.6vw, 32px); letter-spacing:.2px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .titles small{display:block; color:var(--muted); margin-top:2px}
+  .chips{display:flex; gap:10px; flex-wrap:wrap}
+  .chip{
+    background:var(--bg); color:var(--ink); border:1px solid var(--line);
+    padding:8px 12px; border-radius:999px; display:flex; align-items:center; gap:8px;
+  }
+  .chip strong{font-weight:700}
+  .chip select{
+    border:none; background:transparent; color:inherit; font:inherit; padding:0; outline:none; cursor:pointer;
+  }
+
+  aside{
+    grid-area: aside; display:flex; flex-direction:column; gap:14px;
+  }
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow: var(--shadow); padding:16px;
+  }
+  .panel h3{margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+  .filter{display:flex; flex-direction:column; gap:10px}
+  .filter label{font-size:12px; color:var(--muted)}
+  .filter input,.filter select{
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink);
+  }
+  .legend{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; font-size:12px}
+  .pill{padding:6px 10px; border-radius:999px; border:1px solid var(--line); display:flex; align-items:center; gap:8px}
+  .dot{width:10px; height:10px; border-radius:50%}
+  .g-ok{background:var(--ok)} .g-warn{background:var(--warn)} .g-bad{background:var(--bad)}
+
+  main{grid-area: main; display:grid; gap:16px}
+  .kpis{
+    display:grid; gap:14px;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+  }
+  .kpi{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow: var(--shadow); padding:16px 16px 14px;
+    display:grid; gap:6px; position:relative; overflow:hidden;
+  }
+  .kpi small{color:var(--muted); text-transform:uppercase; letter-spacing:.1em; font-weight:700}
+  .kpi h2{margin:0; font-size:clamp(22px, 2.3vw, 32px)}
+  .kpi .sub{color:var(--muted); font-size:12px}
+  .kpi::after{ /* sutil borde superior de color */
+    content:""; position:absolute; inset:0 0 auto 0; height:4px; background:linear-gradient(90deg, var(--brand), var(--brand-2));
+  }
+  .kpi.is-bad h2{color:var(--bad)} .kpi.is-warn h2{color:var(--warn)} .kpi.is-ok h2{color:var(--ok)}
+
+  .banner{
+    background:linear-gradient(90deg, rgba(14,165,233,.12), rgba(30,64,175,.12));
+    border:1px dashed var(--brand); color:var(--ink); border-radius:12px; padding:10px 14px; display:flex; gap:10px; align-items:center;
+  }
+  .banner svg{flex:0 0 auto}
+
+  /* ====== Tabla ====== */
+  .table-wrap{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow: var(--shadow); overflow:hidden;
+  }
+  .table-head{
+    padding:12px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .table-head h3{margin:0; text-transform:uppercase; font-size:13px; letter-spacing:.12em; color:var(--muted)}
+  .table-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line); background:var(--bg); color:var(--ink);
+    padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:600;
+  }
+  .btn.primary{ background: linear-gradient(180deg, var(--brand-2), var(--brand)); color:white; border:none }
+  .btn:active{ transform: translateY(1px) }
+
+  .scroll{
+    max-height: 540px; overflow:auto;
+  }
+  table{
+    width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums;
+  }
+  thead th{
+    position:sticky; top:0; background:var(--card);
+    z-index:5; border-bottom:1px solid var(--line); padding:12px; text-align:left; font-size:12px; color:var(--muted);
+  }
+  tbody td{
+    border-bottom:1px solid var(--line); padding:12px;
+  }
+  tbody tr:hover{ background: rgba(2,6,23,.04) }
+  .w-num{ text-align:right }
+  .tag{
+    font-size:12px; border:1px solid var(--line); padding:4px 8px; border-radius:999px; color:var(--muted);
+  }
+  .delta.ok{color:var(--ok)} .delta.warn{color:var(--warn)} .delta.bad{color:var(--bad)}
+
+  .goal-line{
+    background: linear-gradient(90deg, transparent, rgba(30,64,175,.15), transparent);
+  }
+
+  /* ====== Responsivo ====== */
+  @media (max-width: 1100px){
+    .shell{grid-template-columns:1fr; grid-template-areas:
+      "header" "main" "aside";}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width: 640px){
+    .kpis{grid-template-columns:1fr}
+  }
+
+  /* ====== Impresión (A4) ====== */
+  @media print{
+    body{background:white}
+    .shell{gap:12px; padding:0}
+    header, .panel, .kpi, .table-wrap{box-shadow:none}
+    .banner, .btn{display:none !important}
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <!-- ================= Header ================= -->
+    <header aria-label="Encabezado">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">GS</div>
+        <div class="titles">
+          <h1>Concurrencia de Brigadas <span style="color:var(--brand-2)">NTDX</span></h1>
+          <small>Entrega oficial a autoridad regulatoria</small>
+        </div>
+      </div>
+      <div class="chips" role="group" aria-label="Parámetros">
+        <div class="chip"><strong>Año</strong>
+          <select aria-label="Año de cálculo" id="selAnio">
+            <option>2024</option><option selected>2025</option>
+          </select>
+        </div>
+        <div class="chip"><strong>Periodo STAR</strong>
+          <select id="selPeriodo">
+            <option>Todas</option><option selected>Q2-2025</option><option>Q1-2025</option>
+          </select>
+        </div>
+        <div class="chip"><strong>Densidad</strong>
+          <select id="selDensidad">
+            <option selected>Todas</option><option>Alta</option><option>Media</option><option>Baja</option><option>Muy baja</option><option>Ext. baja</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= Aside: filtros ================= -->
+    <aside>
+      <section class="panel">
+        <h3>Filtros</h3>
+        <div class="filter">
+          <div>
+            <label for="selEmpresa">Empresa / Contratista</label>
+            <select id="selEmpresa">
+              <option value="todas" selected>Todas</option>
+              <option>Edelaysen</option><option>Saesa</option><option>Luz Osorno</option>
+            </select>
+          </div>
+          <div>
+            <label for="selComuna">Comuna</label>
+            <input id="selComuna" type="text" placeholder="Buscar comuna…" />
+          </div>
+          <div>
+            <label for="rngMeta">% Meta NT (referencia)</label>
+            <input id="rngMeta" type="range" min="60" max="98" value="95" oninput="metaSpan.textContent=this.value+' %'"/>
+            <div class="legend"><span class="pill"><span class="dot g-ok"></span> Cumple</span> <span class="pill"><span class="dot g-warn"></span> Marginal</span> <span class="pill"><span class="dot g-bad"></span> Incumple</span> <span class="pill"><strong id="metaSpan">95 %</strong> Meta</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Acciones</h3>
+        <button class="btn primary" onclick="window.print()">Exportar a PDF</button>
+        <p style="color:var(--muted); margin-top:10px">El PDF conserva la jerarquía visual y los encabezados pegajosos para revisión formal.</p>
+      </section>
+    </aside>
+
+    <!-- ================= Main ================= -->
+    <main>
+      <!-- KPIs -->
+      <section class="kpis" aria-label="Indicadores clave">
+        <article class="kpi">
+          <small>Meta NT</small>
+          <h2>95 %</h2>
+          <div class="sub">Definida por norma</div>
+        </article>
+        <article class="kpi is-warn" id="kpiActual">
+          <small>Actual NT</small>
+          <h2>76,40 %</h2>
+          <div class="sub">Variación vs meta <span class="delta bad">−18,6 pp</span></div>
+        </article>
+        <article class="kpi">
+          <small>Eventos en período</small>
+          <h2>42.141</h2>
+          <div class="sub">Todos los estados normales</div>
+        </article>
+        <article class="kpi is-bad">
+          <small>% Falsas alarmas</small>
+          <h2>8,970 %</h2>
+          <div class="sub">Objetivo &lt; 5%</div>
+        </article>
+        <article class="kpi">
+          <small>Atenciones remotas</small>
+          <h2>16,9 mil</h2>
+          <div class="sub">Operaciones sin despacho</div>
+        </article>
+      </section>
+
+      <div class="banner" role="note" aria-label="Nota metodológica">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" stroke="currentColor" stroke-width="2"/></svg>
+        <div>
+          <strong>Metodología:</strong> se reporta concurrencia por densidad eléctrica y % de cumplimiento según ventanas horarias de la norma 2024. La línea sombreada en la tabla indica la <em>meta de referencia</em> configurada a la izquierda.
+        </div>
+      </div>
+
+      <!-- Tabla -->
+      <section class="table-wrap" aria-label="Tabla de concurrencia">
+        <div class="table-head">
+          <h3>Tablero de Concurrencia</h3>
+          <div class="table-actions">
+            <button class="btn" id="btnReset">Limpiar filtros</button>
+            <button class="btn" id="btnSort">Ordenar por % Total</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th>Periodo STAR</th>
+                <th>Empresa</th>
+                <th>Densidad</th>
+                <th class="w-num">% Alta</th>
+                <th class="w-num">% Baja</th>
+                <th class="w-num">% Ext. baja</th>
+                <th class="w-num">% Media</th>
+                <th class="w-num">% Muy baja</th>
+                <th class="w-num">% Total</th>
+                <th class="w-num">Promedio (Hrs)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Línea meta visual -->
+              <tr class="goal-line">
+                <td colspan="10" style="padding:6px 12px; font-size:12px; color:var(--muted)">
+                  Meta de referencia: <strong id="metaInline">95 %</strong>
+                </td>
+              </tr>
+
+              <!-- Ejemplos de filas (reemplaza por tu data) -->
+              <tr>
+                <td>102025</td><td>Saesa</td><td>Media</td>
+                <td class="w-num">85,75</td><td class="w-num">77,60</td><td class="w-num">79,90</td>
+                <td class="w-num"><span class="delta bad">61,86</span></td>
+                <td class="w-num">82,79</td>
+                <td class="w-num"><strong>76,40</strong></td>
+                <td class="w-num">4,73</td>
+              </tr>
+              <tr>
+                <td>092025</td><td>Edelaysen</td><td>Alta</td>
+                <td class="w-num"><span class="delta ok">94,03</span></td><td class="w-num">86,14</td><td class="w-num">77,71</td>
+                <td class="w-num">85,16</td>
+                <td class="w-num">96,83</td>
+                <td class="w-num"><strong>89,69</strong></td>
+                <td class="w-num">2,47</td>
+              </tr>
+              <tr>
+                <td>082025</td><td>Luz Osorno</td><td>Muy baja</td>
+                <td class="w-num">73,68</td><td class="w-num">67,65</td><td class="w-num">71,75</td>
+                <td class="w-num">72,34</td>
+                <td class="w-num"><span class="delta warn">78,85</span></td>
+                <td class="w-num"><strong>74,19</strong></td>
+                <td class="w-num">5,14</td>
+              </tr>
+              <tr>
+                <td>072025</td><td>Saesa</td><td>Baja</td>
+                <td class="w-num">63,64</td><td class="w-num"><span class="delta bad">68,20</span></td><td class="w-num">81,68</td>
+                <td class="w-num">72,00</td>
+                <td class="w-num">86,71</td>
+                <td class="w-num"><strong>80,22</strong></td>
+                <td class="w-num">4,05</td>
+              </tr>
+              <tr>
+                <td>062025</td><td>Saesa</td><td>Alta</td>
+                <td class="w-num"><span class="delta bad">33,33</span></td><td class="w-num">34,23</td><td class="w-num">85,75</td>
+                <td class="w-num">94,90</td>
+                <td class="w-num">85,75</td>
+                <td class="w-num"><strong>84,31</strong></td>
+                <td class="w-num">3,14</td>
+              </tr>
+              <tr>
+                <td>052025</td><td>Edelaysen</td><td>Media</td>
+                <td class="w-num">76,47</td><td class="w-num"><span class="delta ok">94,03</span></td><td class="w-num">71,57</td>
+                <td class="w-num">81,65</td>
+                <td class="w-num">85,16</td>
+                <td class="w-num"><strong>87,21</strong></td>
+                <td class="w-num">3,44</td>
+              </tr>
+              <tr>
+                <td>042025</td><td>Saesa</td><td>Muy baja</td>
+                <td class="w-num">40,00</td><td class="w-num">60,44</td><td class="w-num">71,57</td>
+                <td class="w-num"><span class="delta bad">59,41</span></td>
+                <td class="w-num">88,03</td>
+                <td class="w-num"><strong>72,25</strong></td>
+                <td class="w-num">5,38</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  // ====== Interacciones mínimas ======
+  const metaSpan = document.getElementById('metaSpan');
+  const metaInline = document.getElementById('metaInline');
+  const rngMeta = document.getElementById('rngMeta');
+  rngMeta.addEventListener('input', () => { metaInline.textContent = rngMeta.value + ' %'; });
+
+  // Orden simple por % Total
+  const tbl = document.getElementById('tbl');
+  document.getElementById('btnSort').addEventListener('click', () => {
+    const rows = Array.from(tbl.tBodies[0].rows).filter(r => !r.classList.contains('goal-line'));
+    const idx = 8; // columna % Total
+    const sorted = rows.sort((a,b) => {
+      const va = parseFloat(a.cells[idx].innerText.replace('.', '').replace(',', '.'));
+      const vb = parseFloat(b.cells[idx].innerText.replace('.', '').replace(',', '.'));
+      return vb - va;
+    });
+    sorted.forEach(r => tbl.tBodies[0].appendChild(r));
+  });
+
+  // Reset visual de filtros (demo)
+  document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('selEmpresa').value = 'todas';
+    document.getElementById('selComuna').value = '';
+    document.getElementById('selPeriodo').selectedIndex = 1;
+    document.getElementById('selDensidad').selectedIndex = 0;
+    rngMeta.value = 95; metaSpan.textContent='95 %'; metaInline.textContent='95 %';
+  });
+</script>
+</body>
+</html>
